@@ -8,18 +8,24 @@ namespace OxSearch.Prototype
     /// <summary>
     /// 시제품 전체를 잡는 객체.
     /// - 화면 꺼짐 방지, 세로 고정
+    /// - 장 전환(1장 → 4장 → 8장)
     /// - 사건 기록(EventLog) 보관과 CSV 내보내기
-    /// - 앱이 내려감/올라옴을 장(chapter)에 전달
+    /// - 앱이 내려감/올라옴을 현재 장에 전달
     /// </summary>
     public sealed class PrototypeApp : MonoBehaviour
     {
+        /// <summary>시제품에 들어 있는 장(시험 순서대로).</summary>
+        public static readonly int[] Chapters = { 1, 4 };
+
         public static PrototypeApp Instance { get; private set; }
 
         public EventLog Log { get; } = new EventLog();
-        public ChapterOneTuning Tuning { get; set; } = new ChapterOneTuning();
+        public ChapterOneTuning TuningOne { get; set; } = new ChapterOneTuning();
+        public ChapterFourTuning TuningFour { get; set; } = new ChapterFourTuning();
         public string LastExportPath { get; private set; }
+        public int CurrentChapter => current != null ? current.ChapterNumber : 0;
 
-        private ChapterOneView chapterOne;
+        private ChapterView current;
         private TesterPanel panel;
         private string sessionId;
 
@@ -36,15 +42,39 @@ namespace OxSearch.Prototype
             sessionId = DateTime.Now.ToString("yyyyMMdd_HHmmss");
             EnsureCamera();
             panel = gameObject.AddComponent<TesterPanel>();
-            StartChapterOne();
+            StartChapter(Chapters[0]);
         }
 
-        public void StartChapterOne()
+        /// <summary>다음 장 번호. 없으면 0.</summary>
+        public static int NextChapterAfter(int chapter)
         {
-            if (chapterOne != null) Destroy(chapterOne.gameObject);
-            var go = new GameObject("ChapterOne");
-            chapterOne = go.AddComponent<ChapterOneView>();
-            chapterOne.Begin(Tuning, Log, panel);
+            int i = Array.IndexOf(Chapters, chapter);
+            return i >= 0 && i + 1 < Chapters.Length ? Chapters[i + 1] : 0;
+        }
+
+        public void StartChapter(int chapter)
+        {
+            if (current != null) Destroy(current.gameObject);
+            current = null;
+
+            var go = new GameObject("Chapter" + chapter);
+            switch (chapter)
+            {
+                case 1:
+                    var one = go.AddComponent<ChapterOneView>();
+                    one.Begin(TuningOne, Log, panel);
+                    current = one;
+                    break;
+                case 4:
+                    var four = go.AddComponent<ChapterFourView>();
+                    four.Begin(TuningFour, Log, panel);
+                    current = four;
+                    break;
+                default:
+                    Destroy(go);
+                    Debug.LogError("시제품에 없는 장입니다: " + chapter);
+                    break;
+            }
         }
 
         public string ExportLog()
@@ -66,7 +96,7 @@ namespace OxSearch.Prototype
 
         private void OnApplicationPause(bool paused)
         {
-            if (chapterOne != null) chapterOne.SetAppPaused(paused);
+            if (current != null) current.SetAppPaused(paused);
             // 앱이 내려가는 순간 운영체제가 앱을 정리할 수 있으므로, 그때마다 로그를 파일로 남긴다.
             if (paused) ExportLog();
         }
