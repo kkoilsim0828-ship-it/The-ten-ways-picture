@@ -9,19 +9,24 @@ namespace OxSearch.Prototype
     /// 시제품 전체를 잡는 객체.
     /// - 화면 꺼짐 방지, 세로 고정
     /// - 장 전환(1장 → 4장 → 8장)
+    /// - 8장 도중 앱이 꺼지면 다음 실행 때 8장부터 이어짐(확정 결정 F-1)
     /// - 사건 기록(EventLog) 보관과 CSV 내보내기
     /// - 앱이 내려감/올라옴을 현재 장에 전달
     /// </summary>
     public sealed class PrototypeApp : MonoBehaviour
     {
         /// <summary>시제품에 들어 있는 장(시험 순서대로).</summary>
-        public static readonly int[] Chapters = { 1, 4 };
+        public static readonly int[] Chapters = { 1, 4, 8 };
+
+        /// <summary>8장을 마치지 않고 앱이 내려갔을 때 다음 실행에서 이어 갈 장을 기억하는 키.</summary>
+        private const string ResumeKey = "oxsearch_resume_chapter";
 
         public static PrototypeApp Instance { get; private set; }
 
         public EventLog Log { get; } = new EventLog();
         public ChapterOneTuning TuningOne { get; set; } = new ChapterOneTuning();
         public ChapterFourTuning TuningFour { get; set; } = new ChapterFourTuning();
+        public ChapterEightTuning TuningEight { get; set; } = new ChapterEightTuning();
         public string LastExportPath { get; private set; }
         public int CurrentChapter => current != null ? current.ChapterNumber : 0;
 
@@ -42,7 +47,17 @@ namespace OxSearch.Prototype
             sessionId = DateTime.Now.ToString("yyyyMMdd_HHmmss");
             EnsureCamera();
             panel = gameObject.AddComponent<TesterPanel>();
-            StartChapter(Chapters[0]);
+            int resume = PlayerPrefs.GetInt(ResumeKey, 0);
+            if (resume == 8)
+            {
+                // 8장 도중 앱이 꺼졌음: 엔딩으로 치지 않고 8장부터 이어 간다.
+                Log.Add(0, "app", "resume_after_relaunch", "chapter=8");
+                StartChapter(8);
+            }
+            else
+            {
+                StartChapter(Chapters[0]);
+            }
         }
 
         /// <summary>다음 장 번호. 없으면 0.</summary>
@@ -69,6 +84,11 @@ namespace OxSearch.Prototype
                     var four = go.AddComponent<ChapterFourView>();
                     four.Begin(TuningFour, Log, panel);
                     current = four;
+                    break;
+                case 8:
+                    var eight = go.AddComponent<ChapterEightView>();
+                    eight.Begin(TuningEight, Log, panel);
+                    current = eight;
                     break;
                 default:
                     Destroy(go);
@@ -97,13 +117,25 @@ namespace OxSearch.Prototype
         private void OnApplicationPause(bool paused)
         {
             if (current != null) current.SetAppPaused(paused);
-            // 앱이 내려가는 순간 운영체제가 앱을 정리할 수 있으므로, 그때마다 로그를 파일로 남긴다.
-            if (paused) ExportLog();
+            // 앱이 내려가는 순간 운영체제가 앱을 정리할 수 있으므로, 그때마다 로그와 이어하기 정보를 남긴다.
+            if (paused)
+            {
+                SaveResumePoint();
+                ExportLog();
+            }
         }
 
         private void OnApplicationQuit()
         {
+            SaveResumePoint();
             ExportLog();
+        }
+
+        private void SaveResumePoint()
+        {
+            if (current is ChapterEightView && !current.IsFinished) PlayerPrefs.SetInt(ResumeKey, 8);
+            else PlayerPrefs.DeleteKey(ResumeKey);
+            PlayerPrefs.Save();
         }
 
         private static void EnsureCamera()

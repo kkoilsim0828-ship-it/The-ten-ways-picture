@@ -49,6 +49,9 @@ namespace OxSearch.Prototype
 
         protected bool PanelOpen => Panel != null && Panel.IsOpen;
 
+        /// <summary>이 장을 마쳤는지(성공 또는 엔딩).</summary>
+        public bool IsFinished => finished;
+
         /// <summary>장을 마쳤음을 표시. 잠시 뒤부터 화면을 탭하면 다음 장으로 넘어간다.</summary>
         protected void MarkFinished()
         {

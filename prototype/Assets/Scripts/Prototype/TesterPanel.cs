@@ -26,6 +26,10 @@ namespace OxSearch.Prototype
         // 4장
         private string mult, idleForce, releaseAccept, approachHold, dragToEdge, refTaps, holdEffort, maxHaptic, cloudSecs;
 
+        // 8장
+        private string wait8, birdInterval, birdVisible, bloom, putDownAfter;
+        private bool putDownEnabled;
+
         private static readonly string[] VariantLabels = { "A안 (안내 없음)", "B안 (노파 한마디)" };
         private static readonly string[] FeedbackLabels = { "흔들림", "무반응" };
 
@@ -78,6 +82,14 @@ namespace OxSearch.Prototype
             maxHaptic = S(t4.maxHapticIntensity);
             cloudSecs = S(t4.cloudSeconds);
 
+            var t8 = app.TuningEight;
+            wait8 = S(t8.waitSeconds);
+            birdInterval = S(t8.birdIntervalSeconds);
+            birdVisible = S(t8.birdVisibleSeconds);
+            bloom = S(t8.bloomSeconds);
+            putDownAfter = S(t8.putDownMessageAfterSeconds);
+            putDownEnabled = t8.putDownMessageEnabled;
+
             message = "";
         }
 
@@ -101,6 +113,7 @@ namespace OxSearch.Prototype
             GUILayout.Space(6);
             if (chapter == 1) DrawChapterOne();
             else if (chapter == 4) DrawChapterFour();
+            else if (chapter == 8) DrawChapterEight();
 
             GUILayout.Space(10);
             if (GUILayout.Button("적용하고 " + chapter + "장 처음부터", GUILayout.Height(44))) Apply(chapter);
@@ -144,6 +157,16 @@ namespace OxSearch.Prototype
             cloudSecs = Field("구름 화면 시간 (초)", cloudSecs);
         }
 
+        private void DrawChapterEight()
+        {
+            wait8 = Field("대기 시간 (초, 30~120)", wait8);
+            birdInterval = Field("새 등장 간격 (초, 10~30)", birdInterval);
+            birdVisible = Field("새가 머무는 시간 (초)", birdVisible);
+            bloom = Field("꽃 연출 길이 (초, 5~15)", bloom);
+            putDownEnabled = GUILayout.Toggle(putDownEnabled, "\"휴대폰을 내려놓아도 됩니다\" 문구 사용");
+            putDownAfter = Field("문구 시점 (대기 시작 후 초, 10~40)", putDownAfter);
+        }
+
         private static string Field(string label, string value)
         {
             GUILayout.BeginHorizontal();
@@ -173,6 +196,20 @@ namespace OxSearch.Prototype
                     };
                     t.Validate();
                     app.TuningOne = t;
+                }
+                else if (chapter == 8)
+                {
+                    var t = new ChapterEightTuning
+                    {
+                        waitSeconds = Fl(wait8),
+                        birdIntervalSeconds = Fl(birdInterval),
+                        birdVisibleSeconds = Fl(birdVisible),
+                        bloomSeconds = Fl(bloom),
+                        putDownMessageEnabled = putDownEnabled,
+                        putDownMessageAfterSeconds = Fl(putDownAfter)
+                    };
+                    t.Validate();
+                    app.TuningEight = t;
                 }
                 else
                 {
