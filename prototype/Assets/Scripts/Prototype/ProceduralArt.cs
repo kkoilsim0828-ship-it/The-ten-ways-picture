@@ -90,6 +90,28 @@ namespace OxSearch.Prototype
             return clip;
         }
 
+        /// <summary>아주 낮은 바람 소리(걸러 낸 잡음, 반복 재생용, 임시).</summary>
+        public static AudioClip Wind(float seconds)
+        {
+            const int sampleRate = 22050;
+            int n = Mathf.Max(1, (int)(seconds * sampleRate));
+            var data = new float[n];
+            var rnd = new System.Random(11);
+            float low = 0f, slow = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float white = (float)(rnd.NextDouble() * 2.0 - 1.0);
+                low += 0.02f * (white - low);          // 낮은 소리만 남김
+                slow += 0.0005f * (white - slow);       // 천천히 오르내리는 세기
+                float t = (float)i / sampleRate;
+                float edge = Mathf.Clamp01(t / 0.3f) * Mathf.Clamp01((seconds - t) / 0.3f); // 이음매 딸깍임 줄이기
+                data[i] = low * (0.6f + 4f * Mathf.Abs(slow)) * edge * 0.5f;
+            }
+            var clip = AudioClip.Create("wind", n, 1, sampleRate, false);
+            clip.SetData(data, 0);
+            return clip;
+        }
+
         public static Font LoadBuiltinFont()
         {
             Font f = null;
