@@ -1,0 +1,25 @@
+# Unity가 자동으로 만드는 폴더
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+*.csproj
+*.sln
+*.apk
+*.aab
+*.unitypackage
+
+# Unity 밖 검증용 빌드 산출물
+/CoreBuild/bin/
+/CoreBuild/obj/
+/CoreTests/bin/
+/CoreTests/obj/
+/CoreTests/TestResults/
+
+# 위 *.csproj 무시 규칙에서 검증용 프로젝트는 제외
+!/CoreBuild/OxSearch.Core.csproj
+!/CoreTests/OxSearch.Core.Tests.csproj
